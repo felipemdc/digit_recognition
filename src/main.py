@@ -54,6 +54,11 @@ def parse_arguments() -> argparse.Namespace:
         action="store_true",
         help="with --train: start from new random weights instead of the saved model",
     )
+    parser.add_argument(
+        "--randomize",
+        action="store_true",
+        help="replace the saved model with new random weights, then stop",
+    )
     return parser.parse_args()
 
 
@@ -85,6 +90,18 @@ def evaluate(network: DigitRecognition, testing: Dataset, count: int) -> None:
 
 def main() -> None:
     arguments = parse_arguments()
+
+    if arguments.randomize:
+        if arguments.train is not None or arguments.show is not None:
+            print("error: --randomize cannot be combined with --train or --show", file=sys.stderr)
+            sys.exit(1)
+        try:
+            Model.random().save(arguments.model)
+        except OSError as error:
+            print(f"error: {error}", file=sys.stderr)
+            sys.exit(1)
+        print(f"model randomized: {arguments.model}")
+        return
 
     if arguments.reset and arguments.train is None:
         print("error: --reset only makes sense together with --train", file=sys.stderr)
