@@ -1,42 +1,113 @@
-import torch
+from pathlib import Path
 
+import torch
 from torch import nn
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_MODEL_PATH = PROJECT_DIR / "data" / "model_pytorch.pt"
+MNIST_DIR = PROJECT_DIR / "mnist_data"
+
+
 class PyTorchDigitModel:
-    def load_data(self, model_path: Path | str, reset: bool = False) -> None:
+    def load_data(self, model_path: Path | str = DEFAULT_MODEL_PATH, reset: bool = False) -> None:
+        """Reads the training and test images, and the weights from `model_path`.
+
+        With reset=True the saved weights are ignored and the network starts
+        from new random ones.
+        """
+        self.model_path = Path(model_path)
+
         # Data: ToTensor() scales the pixels to 0..1, like x / 255.0
         to_tensor = transforms.ToTensor()
-        self.train_data = datasets.MNIST("mnist_data", train=True, download=True, transform=to_tensor)
-        self.test_data = datasets.MNIST("mnist_data", train=False, download=True, transform=to_tensor)
-        self.train_loader = DataLoader(self.train_data, batch_size=32, shuffle=True)
-        self.test_loader = DataLoader(self.test_data, batch_size=1000)
+        self.train_data = datasets.MNIST(MNIST_DIR, train=True, download=True, transform=to_tensor)
+        self.test_data = datasets.MNIST(MNIST_DIR, train=False, download=True, transform=to_tensor)
 
-        self.model = nn.Sequential(
-            nn.Flatten(),
-            nn.Linear(28 * 28, 16, bias=False), nn.Sigmoid(),
-            nn.Linear(16, 16, bias=False), nn.Sigmoid(),
-            nn.Linear(16, 10, bias=False), nn.Sigmoid(),
-        )
-        self.loss_function = nn.MSELoss()
-        self.optimizer = torch.optim.SGD(self.model.parameters(), lr=0.01)
+        self.model = self._new_network()
+        if not reset:
+            self.model.load_state_dict(torch.load(self.model_path))
+        self.loss_function = nn.MSELoss(reduction="sum")
 
     def train(self, epochs: int = 5, batch_size: int = 10, learning_rate: float = 0.1) -> None:
-        # Training: this loop is what model.fit() does for you in Keras
-        for epoch in range(epochs):
-            for images, labels in self.train_loader:
-                targets = nn.functional.one_hot(labels, num_classes=10).float()
-                loss = self.loss_function(self.model(images), targets)
+        """Learns from the 60,000 training images, saving the weights after each epoch."""
+        if epochs < 1 or batch_size < 1 or learning_rate <= 0:
+            raise ValueError("epochs, batch size and learning rate must be positive")
+        train_loader = DataLoader(self.train_data, batch_size=batch_size, shuffle=True)
+        optimizer = torch.optim.SGD(self.model.parameters(), lr=learning_rate)
 
-                self.optimizer.zero_grad()   # clear the slopes from the previous batch
-                loss.backward()              # backpropagation: compute every slope
-                self.optimizer.step()        # move the weights against their slopes
+        # Training: this loop is what model.fit() does for you in Keras
+        for epoch in range(1, epochs + 1):
+            total_loss = 0.0
+            for images, labels in train_loader:
+                targets = nn.functional.one_hot(labels, num_classes=10).float()
+                loss = self.loss_function(self.model(images), targets) / len(images)
+
+                optimizer.zero_grad()   # clear the slopes from the previous batch
+                loss.backward()         # backpropagation: compute every slope
+                optimizer.step()        # move the weights against their slopes
+                total_loss += loss.item()
+
+            torch.save(self.model.state_dict(), self.model_path)
+            print(f"epoch {epoch} of {epochs}: average loss {total_loss / len(train_loader):.4f}", flush=True)
+        print(f"model saved to {self.model_path}")
 
     def evaluate(self, count: int = 1000) -> None:
-            # Evaluation on the test set
-            correct = 0
-            with torch.no_grad():
-                for images, labels in self.test_loader:
-                    correct += (self.model(images).argmax(dim=1) == labels).sum().item()
-            print(f"epoch {self.epoch + 1}: {correct / len(self.test_data):.1%}")
+        """Prints how many of the first `count` test images are recognised."""
+        if count < 1:
+            raise ValueError("count must be at least 1")
+        count = min(count, len(self.test_data))
+        test_loader = DataLoader(Subset(self.test_data, range(count)), batch_size=1000)
+        correct = 0
+        total_cost = 0.0
+        with torch.no_grad():
+            for images, labels in test_loader:
+                outputs = self.model(images)
+                targets = nn.functional.one_hot(labels, num_classes=10).float()
+                correct += (outputs.argmax(dim=1) == labels).sum().item()
+                # Sum of squared differences per image, as in the handwritten version.
+                total_cost += ((outputs - targets) ** 2).sum().item()
+        print(f"test images: {count}")
+        print(f"correct:     {correct} ({correct / count:.1%})")
+        print(f"average cost: {total_cost / count:.4f}")
+
+    def show(self, index: int) -> None:
+        """Draws one test image and prints what the network outputs for it."""
+        from .image import to_ascii
+
+        if not 0 <= index < len(self.test_data):
+            raise ValueError(f"image index must be between 0 and {len(self.test_data) - 1}")
+        image, label = self.test_data[index]
+        print(to_ascii(image.flatten().tolist()))
+        print(f"label: {label}")
+        self._print_outputs(image)
+
+    def recognize(self, image_path: Path | str) -> None:
+        """Recognises the digit in one image file (PNG or similar)."""
+        from .image import load_image, to_ascii
+
+        pixels = load_image(image_path)
+        print(to_ascii(pixels))
+        print(f"file: {image_path}")
+        self._print_outputs(torch.tensor(pixels))
+
+    def randomize(self, model_path: Path | str = DEFAULT_MODEL_PATH) -> None:
+        """Replaces the saved weights with new random ones."""
+        torch.save(self._new_network().state_dict(), model_path)
+        print(f"model randomized: {model_path}")
+
+    @staticmethod
+    def _new_network() -> nn.Sequential:
+        return nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(28 * 28, 16, bias=False), nn.GELU(),
+            nn.Linear(16, 16, bias=False), nn.GELU(),
+            nn.Linear(16, 10, bias=False), nn.Sigmoid(),
+        )
+
+    def _print_outputs(self, image: torch.Tensor) -> None:
+        with torch.no_grad():
+            outputs = self.model(image.reshape(1, 1, 28, 28))[0].tolist()
+        for digit, output in enumerate(outputs):
+            print(f"  output {digit}: {output:.4f}")
+        print(f"prediction: {outputs.index(max(outputs))}")

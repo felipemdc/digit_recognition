@@ -6,7 +6,7 @@ from .model_handwritten import HandwrittenDigitModel
 from .model_pytorch import PyTorchDigitModel
 
 # Configuration: which version of the network to run.
-USE_PYTORCH = False
+USE_PYTORCH = True
 
 
 def parse_arguments() -> argparse.Namespace:

@@ -225,3 +225,7 @@ __marimo__/
 # Generated model weights: create with ./randomize.sh or ./train.sh
 data/model.json
 data/debug_model.json
+
+# PyTorch version: downloaded MNIST copy and generated weights
+mnist_data/
+data/model_pytorch.pt
