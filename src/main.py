@@ -55,6 +55,12 @@ def parse_arguments() -> argparse.Namespace:
         help="with --train: start from new random weights instead of the saved model",
     )
     parser.add_argument(
+        "--image",
+        type=Path,
+        metavar="FILE",
+        help="recognise the digit in one image file (PNG or similar) and print the outputs",
+    )
+    parser.add_argument(
         "--randomize",
         action="store_true",
         help="replace the saved model with new random weights, then stop",
@@ -62,15 +68,29 @@ def parse_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def print_outputs(outputs: list[float]) -> None:
+    for digit, output in enumerate(outputs):
+        print(f"  output {digit}: {output:.4f}")
+    print(f"prediction: {outputs.index(max(outputs))}")
+
+
 def show_image(network: DigitRecognition, testing: Dataset, index: int) -> None:
     pixels, label = testing[index]
     outputs = network.feed_forward(pixels)
     print(testing.to_ascii(index))
     print(f"label: {label}")
-    for digit, output in enumerate(outputs):
-        print(f"  output {digit}: {output:.4f}")
-    print(f"prediction: {outputs.index(max(outputs))}")
+    print_outputs(outputs)
     print(f"cost: {network.cost(outputs, label):.4f}")
+
+
+def recognise_file(network: DigitRecognition, path: Path) -> None:
+    # Imported here so the other commands work without the image library.
+    from .image import load_image, to_ascii
+
+    pixels = load_image(path)
+    print(to_ascii(pixels))
+    print(f"file: {path}")
+    print_outputs(network.feed_forward(pixels))
 
 
 def evaluate(network: DigitRecognition, testing: Dataset, count: int) -> None:
@@ -92,8 +112,8 @@ def main() -> None:
     arguments = parse_arguments()
 
     if arguments.randomize:
-        if arguments.train is not None or arguments.show is not None:
-            print("error: --randomize cannot be combined with --train or --show", file=sys.stderr)
+        if arguments.train is not None or arguments.show is not None or arguments.image is not None:
+            print("error: --randomize cannot be combined with --train, --show or --image", file=sys.stderr)
             sys.exit(1)
         try:
             Model.random().save(arguments.model)
@@ -101,6 +121,17 @@ def main() -> None:
             print(f"error: {error}", file=sys.stderr)
             sys.exit(1)
         print(f"model randomized: {arguments.model}")
+        return
+
+    if arguments.image is not None:
+        if arguments.train is not None or arguments.show is not None:
+            print("error: --image cannot be combined with --train or --show", file=sys.stderr)
+            sys.exit(1)
+        try:
+            recognise_file(DigitRecognition(Model.load(arguments.model)), arguments.image)
+        except (OSError, ValueError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            sys.exit(1)
         return
 
     if arguments.reset and arguments.train is None:
