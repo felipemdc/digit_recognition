@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Generated model weights: create with ./randomize.sh or ./train.sh
+data/model.json
