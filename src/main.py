@@ -7,10 +7,12 @@ from .digit_recognition import DigitRecognition
 from .model import DEFAULT_MODEL_PATH, Model
 from .training import train
 
+# Configuration
+USE_PYTORCH = True
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog="digitrecognition",
+        prog="digit_recognition",
         description="Train the model on the training digits and measure it on the test digits.",
     )
     parser.add_argument(

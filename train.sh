@@ -17,10 +17,10 @@ if [ ! -d ".venv" ]; then
 fi
 
 # Install (in editable mode) on first use, and again when pyproject.toml changes.
-if [ ! -x ".venv/bin/digitrecognition" ] || [ "pyproject.toml" -nt ".venv/bin/digitrecognition" ]; then
+if [ ! -x ".venv/bin/digit_recognition" ] || [ "pyproject.toml" -nt ".venv/bin/digit_recognition" ]; then
     echo "Installing the project ..."
     .venv/bin/pip install --quiet --disable-pip-version-check -e .
-    touch .venv/bin/digitrecognition
+    touch .venv/bin/digit_recognition
 fi
 
 # The first argument is the number of epochs, unless it is an option.
@@ -30,4 +30,4 @@ if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
     shift
 fi
 
-exec .venv/bin/digitrecognition --train "$epochs" --count 10000 "$@"
+exec .venv/bin/digit_recognition --train "$epochs" --count 10000 "$@"

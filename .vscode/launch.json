@@ -1,0 +1,52 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Evaluate 100 test images",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "digit_recognition",
+            "args": ["--count", "100"],
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Show one test image",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "digit_recognition",
+            "args": ["--show", "0"],
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Recognize a sample image",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "digit_recognition",
+            "args": ["--image", "${workspaceFolder}/images/samples/seven.png"],
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            // Trains from random weights into a separate file, so a debug
+            // run never overwrites the real model in data/model.json.
+            "name": "Train (1 epoch, debug model)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "digit_recognition",
+            "args": [
+                "--train", "1",
+                "--reset",
+                "--model", "${workspaceFolder}/data/debug_model.json",
+                "--count", "100"
+            ],
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        }
+    ]
+}
