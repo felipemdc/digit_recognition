@@ -9,6 +9,8 @@ description = "Handwritten digit recognition with a small neural network"
 requires-python = ">=3.10"
 dependencies = [
     "Pillow",  # reads image files for --image
+    "torch>=2.14",  # used by src/model_pytorch.py
+    "torchvision",  # MNIST download and transforms for src/model_pytorch.py
 ]
 
 [project.scripts]
