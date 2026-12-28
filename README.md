@@ -5,21 +5,55 @@ A neural network based on https://www.youtube.com/watch?v=aircAruvnKk&amp;list=P
 
 - 784 inputs (28x28 pixels), two hidden layers of 16 neurons, 10 outputs (one per digit).
 - No biases. The hidden layers use GELU, the output layer uses sigmoid.
-- Trained with backpropagation and mini-batch gradient descent, written in plain Python.
+- Trained with backpropagation and mini-batch gradient descent.
+
+## Two versions
+
+The same network exists twice, behind the same methods (`load_data`, `train`, `evaluate`,
+`show`, `recognize`, `randomize`), so that one can be checked against the other:
+
+| | Handwritten | PyTorch |
+|---|---|---|
+| Class | `HandwrittenDigitModel` in `src/model_handwritten.py` | `PyTorchDigitModel` in `src/model_pytorch.py` |
+| How | plain Python lists, backpropagation written out | `torch.nn` layers, autograd and SGD |
+| Saved weights | `data/model.json` (readable text) | `data/model_pytorch.pt` (PyTorch's binary format) |
+| One training epoch | about 25 seconds | a few seconds |
+
+Choose the version with one constant at the top of `src/main.py`:
+
+```python
+USE_PYTORCH = True   # False runs the handwritten version
+```
+
+Both read the same images from `images/`, take the same options and reach about the same
+accuracy. Each keeps its own weights file, and neither file is part of the repository.
 
 ## Usage
 
-Everything runs through four scripts. They need Python 3.10 or newer; on first use they
-create a virtual environment in `.venv` and install the project into it.
+Everything runs through the scripts below. They need Python 3.10 or newer.
 
-The model is stored in `data/model.json`, which is not part of the repository. After
-cloning, create it by training from scratch:
+After cloning, create the weights of the selected version by training from scratch:
 
 ```bash
 ./train.sh --reset
 ```
 
-This takes about two minutes and reaches roughly 95% on the test images.
+This takes about two minutes for the handwritten version and under half a minute for the
+PyTorch one, and reaches roughly 94% on the test images.
+
+### setup_venv.sh
+
+Creates a virtual environment in `.venv` and installs the project into it, including
+PyTorch (several hundred megabytes). The other scripts call it themselves, so running it
+by hand is only needed before using the project some other way, such as debugging in
+VS Code.
+
+```bash
+./setup_venv.sh
+```
+
+It is safe to run at any time: it only does work when `.venv` is missing or
+`pyproject.toml` has changed.
 
 ### train.sh
 
