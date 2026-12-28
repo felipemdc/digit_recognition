@@ -86,6 +86,16 @@ class Dataset:
     def label(self, index: int) -> int:
         return self._labels[index]
 
+    @property
+    def pixel_bytes(self) -> bytes:
+        """Every image's pixels (0-255) one after another, in a single block."""
+        return self._pixels
+
+    @property
+    def label_bytes(self) -> bytes:
+        """Every image's label, one byte each."""
+        return self._labels
+
     def raw_pixels(self, index: int) -> bytes:
         """Image `index` as its original bytes (0-255), row by row."""
         if not -len(self) <= index < len(self):

@@ -2,12 +2,25 @@ from pathlib import Path
 
 import torch
 from torch import nn
-from torch.utils.data import DataLoader, Subset
-from torchvision import datasets, transforms
+from torch.utils.data import DataLoader, Subset, TensorDataset
+
+from .dataset import Dataset
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL_PATH = PROJECT_DIR / "data" / "model_pytorch.pt"
-MNIST_DIR = PROJECT_DIR / "mnist_data"
+
+
+def to_tensors(dataset: Dataset) -> TensorDataset:
+    """The images and labels of one of our datasets, as PyTorch tensors.
+
+    The images become one tensor of shape (count, 1, 28, 28) with the pixels
+    scaled to 0..1, like x / 255.0; the labels one tensor of whole numbers.
+    """
+    # bytearray() makes a writable copy, which torch.frombuffer asks for.
+    pixels = torch.frombuffer(bytearray(dataset.pixel_bytes), dtype=torch.uint8)
+    labels = torch.frombuffer(bytearray(dataset.label_bytes), dtype=torch.uint8)
+    images = pixels.reshape(len(dataset), 1, dataset.rows, dataset.columns) / 255
+    return TensorDataset(images, labels.long())
 
 
 class PyTorchDigitModel:
@@ -19,10 +32,9 @@ class PyTorchDigitModel:
         """
         self.model_path = Path(model_path)
 
-        # Data: ToTensor() scales the pixels to 0..1, like x / 255.0
-        to_tensor = transforms.ToTensor()
-        self.train_data = datasets.MNIST(MNIST_DIR, train=True, download=True, transform=to_tensor)
-        self.test_data = datasets.MNIST(MNIST_DIR, train=False, download=True, transform=to_tensor)
+        # Data: the same files in images/ that the handwritten version reads.
+        self.train_data = to_tensors(Dataset.training())
+        self.test_data = to_tensors(Dataset.testing())
 
         self.model = self._new_network()
         if not reset:
@@ -79,7 +91,7 @@ class PyTorchDigitModel:
             raise ValueError(f"image index must be between 0 and {len(self.test_data) - 1}")
         image, label = self.test_data[index]
         print(to_ascii(image.flatten().tolist()))
-        print(f"label: {label}")
+        print(f"label: {int(label)}")
         self._print_outputs(image)
 
     def recognize(self, image_path: Path | str) -> None:

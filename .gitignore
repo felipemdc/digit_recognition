@@ -226,6 +226,5 @@ __marimo__/
 data/model.json
 data/debug_model.json
 
-# PyTorch version: downloaded MNIST copy and generated weights
-mnist_data/
+# PyTorch version: generated weights
 data/model_pytorch.pt
