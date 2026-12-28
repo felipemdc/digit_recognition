@@ -5,12 +5,13 @@ from pathlib import Path
 from .dataset import Dataset
 from .digit_recognition import DigitRecognition
 from .model import DEFAULT_MODEL_PATH, Model
+from .training import train
 
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="digitrecognition",
-        description="Measure how well the model recognises the test digits.",
+        description="Train the model on the training digits and measure it on the test digits.",
     )
     parser.add_argument(
         "--model",
@@ -29,6 +30,29 @@ def parse_arguments() -> argparse.Namespace:
         type=int,
         metavar="INDEX",
         help="draw one test image and print what the network outputs for it",
+    )
+    parser.add_argument(
+        "--train",
+        type=int,
+        metavar="EPOCHS",
+        help="train for this many passes over the 60000 training images, saving the model after each",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=10,
+        help="how many images to average before each weight update (default: 10)",
+    )
+    parser.add_argument(
+        "--learning-rate",
+        type=float,
+        default=0.1,
+        help="how far the weights move on each update (default: 0.1)",
+    )
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="with --train: start from new random weights instead of the saved model",
     )
     return parser.parse_args()
 
@@ -62,14 +86,35 @@ def evaluate(network: DigitRecognition, testing: Dataset, count: int) -> None:
 def main() -> None:
     arguments = parse_arguments()
 
+    if arguments.reset and arguments.train is None:
+        print("error: --reset only makes sense together with --train", file=sys.stderr)
+        sys.exit(1)
+    if arguments.train is not None and (
+        arguments.train < 1 or arguments.batch_size < 1 or arguments.learning_rate <= 0
+    ):
+        print("error: --train, --batch-size and --learning-rate must be positive", file=sys.stderr)
+        sys.exit(1)
+
     try:
-        model = Model.load(arguments.model)
+        model = Model.random() if arguments.reset else Model.load(arguments.model)
         testing = Dataset.testing()
+        training = Dataset.training() if arguments.train is not None else None
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         sys.exit(1)
 
     network = DigitRecognition(model)
+
+    if training is not None:
+        train(
+            network,
+            training,
+            epochs=arguments.train,
+            batch_size=arguments.batch_size,
+            learning_rate=arguments.learning_rate,
+            save_path=arguments.model,
+        )
+        print(f"model saved to {arguments.model}")
 
     if arguments.show is not None:
         if not 0 <= arguments.show < len(testing):
