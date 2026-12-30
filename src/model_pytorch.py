@@ -83,25 +83,27 @@ class PyTorchDigitModel:
         print(f"correct:     {correct} ({correct / count:.1%})")
         print(f"average cost: {total_cost / count:.4f}")
 
-    def show(self, index: int) -> None:
-        """Draws one test image and prints what the network outputs for it."""
-        from .image import to_ascii
-
+    def test_image(self, index: int) -> tuple[list[float], int]:
+        """One test image as (pixels, label): 784 floats from 0 to 1, and the digit."""
         if not 0 <= index < len(self.test_data):
             raise ValueError(f"image index must be between 0 and {len(self.test_data) - 1}")
         image, label = self.test_data[index]
-        print(to_ascii(image.flatten().tolist()))
-        print(f"label: {int(label)}")
-        self._print_outputs(image)
+        return image.flatten().tolist(), int(label)
 
-    def recognize(self, image_path: Path | str) -> None:
-        """Recognises the digit in one image file (PNG or similar)."""
-        from .image import load_image, to_ascii
+    def recognize(self, pixels: list[float], label: int | None = None) -> None:
+        """Prints what the network outputs for one image (784 floats from 0 to 1).
 
-        pixels = load_image(image_path)
-        print(to_ascii(pixels))
-        print(f"file: {image_path}")
-        self._print_outputs(torch.tensor(pixels))
+        When the right answer is known, pass it as `label` to print the cost too.
+        """
+        with torch.no_grad():
+            outputs = self.model(torch.tensor(pixels).reshape(1, 1, 28, 28))[0]
+        for digit, output in enumerate(outputs.tolist()):
+            print(f"  output {digit}: {output:.4f}")
+        print(f"prediction: {int(outputs.argmax())}")
+        if label is not None:
+            # Sum of squared differences, as in evaluate().
+            target = nn.functional.one_hot(torch.tensor(label), num_classes=10).float()
+            print(f"cost: {((outputs - target) ** 2).sum().item():.4f}")
 
     def randomize(self, model_path: Path | str = DEFAULT_MODEL_PATH) -> None:
         """Replaces the saved weights with new random ones."""
@@ -116,10 +118,3 @@ class PyTorchDigitModel:
             nn.Linear(16, 16, bias=False), nn.GELU(),
             nn.Linear(16, 10, bias=False), nn.Sigmoid(),
         )
-
-    def _print_outputs(self, image: torch.Tensor) -> None:
-        with torch.no_grad():
-            outputs = self.model(image.reshape(1, 1, 28, 28))[0].tolist()
-        for digit, output in enumerate(outputs):
-            print(f"  output {digit}: {output:.4f}")
-        print(f"prediction: {outputs.index(max(outputs))}")

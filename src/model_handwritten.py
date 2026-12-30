@@ -5,6 +5,9 @@ main.py only talks to these methods, so the two versions can be swapped:
     load_data()   read the images and the saved weights
     train()       learn from the training images
     evaluate()    measure on the test images
+    test_image()  the pixels and label of one test image
+    recognize()   print the outputs for the pixels of one image
+    randomize()   replace the saved weights with random ones
 
 Every parameter has a default, so each method can be called with no
 arguments, as PyTorchDigitModel's are.
@@ -61,36 +64,25 @@ class HandwrittenDigitModel:
         print(f"correct:     {correct} ({correct / count:.1%})")
         print(f"average cost: {total_cost / count:.4f}")
 
-    # The methods below have no counterpart in PyTorchDigitModel yet.
-
-    def show(self, index: int) -> None:
-        """Draws one test image and prints what the network outputs for it."""
+    def test_image(self, index: int) -> tuple[list[float], int]:
+        """One test image as (pixels, label): 784 floats from 0 to 1, and the digit."""
         if not 0 <= index < len(self.test_data):
             raise ValueError(f"image index must be between 0 and {len(self.test_data) - 1}")
-        pixels, label = self.test_data[index]
+        return self.test_data[index]
+
+    def recognize(self, pixels: list[float], label: int | None = None) -> None:
+        """Prints what the network outputs for one image (784 floats from 0 to 1).
+
+        When the right answer is known, pass it as `label` to print the cost too.
+        """
         outputs = self.network.feed_forward(pixels)
-        print(self.test_data.to_ascii(index))
-        print(f"label: {label}")
-        self._print_outputs(outputs)
-        print(f"cost: {self.network.cost(outputs, label):.4f}")
-
-    def recognize(self, image_path: Path | str) -> None:
-        """Recognises the digit in one image file (PNG or similar)."""
-        # Imported here so the other methods work without the image library.
-        from .image import load_image, to_ascii
-
-        pixels = load_image(image_path)
-        print(to_ascii(pixels))
-        print(f"file: {image_path}")
-        self._print_outputs(self.network.feed_forward(pixels))
+        for digit, output in enumerate(outputs):
+            print(f"  output {digit}: {output:.4f}")
+        print(f"prediction: {outputs.index(max(outputs))}")
+        if label is not None:
+            print(f"cost: {self.network.cost(outputs, label):.4f}")
 
     def randomize(self, model_path: Path | str = DEFAULT_MODEL_PATH) -> None:
         """Replaces the saved weights with new random ones."""
         Model.random().save(model_path)
         print(f"model randomized: {model_path}")
-
-    @staticmethod
-    def _print_outputs(outputs: list[float]) -> None:
-        for digit, output in enumerate(outputs):
-            print(f"  output {digit}: {output:.4f}")
-        print(f"prediction: {outputs.index(max(outputs))}")

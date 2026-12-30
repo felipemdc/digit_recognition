@@ -32,6 +32,14 @@ def load_image(path: Path | str) -> list[float]:
     return [value / 255 for value in image.getdata()]
 
 
+def load_and_show(path: Path | str) -> list[float]:
+    """Reads an image file, draws it in the terminal and returns its pixels."""
+    pixels = load_image(path)
+    print(to_ascii(pixels))
+    print(f"file: {path}")
+    return pixels
+
+
 def to_ascii(pixels: list[float]) -> str:
     """784 pixels drawn with characters, for a quick look in the terminal."""
     shades = " .:-=+*#%@"

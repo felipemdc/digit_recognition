@@ -103,13 +103,3 @@ class Dataset:
         index %= len(self)
         start = index * self.image_size
         return self._pixels[start : start + self.image_size]
-
-    def to_ascii(self, index: int) -> str:
-        """Image `index` drawn with characters, for a quick look in the terminal."""
-        shades = " .:-=+*#%@"
-        raw = self.raw_pixels(index)
-        lines = []
-        for row in range(self.rows):
-            row_bytes = raw[row * self.columns : (row + 1) * self.columns]
-            lines.append("".join(shades[value * len(shades) // 256] * 2 for value in row_bytes))
-        return "\n".join(lines)

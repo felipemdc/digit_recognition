@@ -2,6 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from .image import load_and_show, to_ascii
 from .model_handwritten import HandwrittenDigitModel
 from .model_pytorch import PyTorchDigitModel
 
@@ -107,9 +108,13 @@ def main() -> None:
             )
 
         if arguments.image is not None:
-            model.recognize(arguments.image)
+            pixels = load_and_show(arguments.image)
+            model.recognize(pixels)
         elif arguments.show is not None:
-            model.show(arguments.show)
+            pixels, label = model.test_image(arguments.show)
+            print(to_ascii(pixels))
+            print(f"label: {label}")
+            model.recognize(pixels, label)
         else:
             model.evaluate(**given(count=arguments.count))
     except (OSError, ValueError) as error:
