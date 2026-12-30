@@ -18,5 +18,5 @@ digit_recognition = "digit_recognition.main:main"
 
 [tool.setuptools]
 # The code lives directly in src/, so map that folder to the package name.
-packages = ["digit_recognition"]
+packages = ["digit_recognition", "digit_recognition.handwritten"]
 package-dir = { digit_recognition = "src" }

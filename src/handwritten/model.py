@@ -7,8 +7,8 @@ from pathlib import Path
 INPUT_SIZE = 28 * 28
 LAYER_SIZES = [16, 16, 10]
 
-# <project root>/data/model.json, found relative to this file (src/model.py).
-DEFAULT_MODEL_PATH = Path(__file__).resolve().parent.parent / "data" / "model.json"
+# <project root>/data/model.json, found relative to this file (src/handwritten/model.py).
+DEFAULT_MODEL_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "model.json"
 
 
 @dataclass

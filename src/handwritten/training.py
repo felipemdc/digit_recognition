@@ -2,7 +2,7 @@ import random
 import time
 from pathlib import Path
 
-from .dataset import Dataset
+from ..dataset import Dataset
 from .digit_recognition import DigitRecognition
 
 

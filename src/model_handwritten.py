@@ -16,9 +16,9 @@ arguments, as PyTorchDigitModel's are.
 from pathlib import Path
 
 from .dataset import Dataset
-from .digit_recognition import DigitRecognition
-from .model import DEFAULT_MODEL_PATH, Model
-from .training import train
+from .handwritten.digit_recognition import DigitRecognition
+from .handwritten.model import DEFAULT_MODEL_PATH, Model
+from .handwritten.training import train
 
 
 class HandwrittenDigitModel:
